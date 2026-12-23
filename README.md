@@ -66,6 +66,8 @@
 ### 작업 개요
 
 ```bash
+# 데이터베이스 접속 환경 설정 (필요하다면, 비밀번호는 ~/.pgpass 파일에 지정)
+vi database-pg.env
 # 테이블 drop  & create
 psql transpo < db_tables.sql
 # pot file download
