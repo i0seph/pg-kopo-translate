@@ -63,3 +63,26 @@
 ## 6. 향후 운영 방안
 * 신규 PostgreSQL 버전 릴리스 시 `msgmerge --width=78`로 `.pot` 템플릿을 병합한 뒤, `po2pg.py` → `batch_translate.py` → `pg2po.py` 순으로 실행하여 추가된 `fuzzy` 및 미번역 항목을 동일한 용어·문체 기준으로 신속하게 현행화 가능.
 
+### 작업 개요
+
+```bash
+# 테이블 drop  & create
+psql transpo < db_tables.sql
+# pot file download
+sh potdown.sh
+# 기본 kopo 파일 기반 새 pot 파일 기준 새 kopo 파일 만들기
+for i in `ls *.pot`; do kopo=`echo $i | sed -e 's/\.pot$/-ko.po/g'`; msgmerge oldkopo/$kopo $i > $kopo; done
+# 만들어진 kopo 파일을 db에 넣기
+for i in `ls *-ko.po`; do python po2pg.py $i; done
+# db에 들어간 자료들 가운데, 지워야할 것들과 이미 번역 완료된 것들을 제외 처리하기
+psql transpo < clean_messages.sql
+# gemini key 지정
+export GEMINI_API_KEY=...brabrabra...
+# 한번에 50개씩 LLM으로 번역하기
+python batch_translator.py
+# db에 있는 자료 기반으로 다시 kopo 파일 다시 만들기
+for i in `ls *-ko.po`; do python pg2po.py $i && mv -f new-$i $i; done
+# msgfmt 으로 생성된 파일 체크
+sh mkmo.sh
+```
+
